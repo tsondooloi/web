@@ -1,0 +1,286 @@
+<!DOCTYPE html>
+<html lang="mn">
+<head>
+<meta charset="UTF-8">
+<title>Байгууллагын Interactive Панель | Soume Computing</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+<link rel="stylesheet" href="https://unpkg.com/leaflet/dist/leaflet.css"/>
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script src="https://unpkg.com/leaflet/dist/leaflet.js"></script>
+<style>
+*{margin:0;padding:0;box-sizing:border-box;font-family:"Segoe UI",sans-serif}
+
+body{
+    background:linear-gradient(135deg,#0f2027,#203a43,#2c5364);
+    min-height:100vh;
+    color:white;
+    display:flex;
+}
+
+/* ===== SIDEBAR (Fixed) ===== */
+.sidebar{
+    width:260px;
+    background:rgba(0,0,0,.6);
+    padding:25px;
+    display: flex;
+    flex-direction: column;
+    position: fixed; /* Дэлгэцэнд бэхлэв */
+    height: 100vh;
+    z-index: 1000;
+}
+.sidebar h2{
+    text-align:center;
+    margin-bottom:10px;
+    color:#7de2fc;
+}
+
+.user-info {
+    text-align: center;
+    font-size: 13px;
+    margin-bottom: 20px;
+    opacity: 0.8;
+    color: #aefbff;
+}
+
+.sidebar a{
+    display:block;
+    padding:12px;
+    margin-bottom:10px;
+    color:white;
+    text-decoration:none;
+    border-radius:12px;
+    transition:.3s;
+}
+.sidebar a:hover{
+    background:#00c6ff;
+    color:black;
+}
+
+/* ГАРАХ ХОЛБООС */
+.logout-link {
+    margin-top: auto; /* Хамгийн доор байрлуулна */
+    background: rgba(231, 76, 60, 0.2);
+    border: 1px solid rgba(231, 76, 60, 0.5);
+}
+.logout-link:hover {
+    background: #e74c3c !important;
+    color: white !important;
+}
+
+/* ===== MAIN (Scrollable) ===== */
+.main{
+    flex:1;
+    padding:30px;
+    margin-left: 260px; /* Sidebar-ын зайг гаргав */
+    overflow-y:auto;
+    scroll-behavior: smooth;
+}
+
+/* ===== CARDS ===== */
+.card{
+    background:rgba(255,255,255,.1);
+    padding:20px;
+    border-radius:20px;
+    margin-bottom:25px;
+    box-shadow:0 20px 60px rgba(0,0,0,.4);
+}
+
+/* ===== FORM ELEMENTS ===== */
+input, select, textarea {
+    padding:8px; 
+    border-radius:5px; 
+    border:none; 
+    margin-bottom:10px;
+    background: rgba(255,255,255,0.9);
+}
+
+/* ===== TABLE ===== */
+table{width:100%;border-collapse:collapse;}
+th,td{padding:12px;border-bottom:1px solid rgba(255,255,255,.2);text-align:left;}
+th{color:#7de2fc}
+
+/* ===== BUTTONS ===== */
+.btn{padding:6px 12px;border:none;border-radius:10px;cursor:pointer;}
+.accept{background:#2ecc71}
+.reject{background:#e74c3c;color:white}
+
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:20px;}
+canvas{max-width:300px;max-height:200px;}
+#mapid{width:100%;height:300px;border-radius:20px;margin-top:10px;}
+#notificationsList { list-style: none; font-size: 14px; opacity: 0.9; }
+#notificationsList li { padding: 5px 0; border-bottom: 1px solid rgba(255,255,255,0.1); }
+</style>
+</head>
+<body>
+
+<div class="sidebar">
+    <h2>Байгууллага</h2>
+    <div class="user-info" id="userDisplayName">Ачаалж байна...</div>
+
+    <a href="#newrequest"><i class="fa fa-plus"></i> Хүсэлт гаргах</a>
+    <a href="#myrequests"><i class="fa fa-list"></i> Миний хүсэлтүүд</a>
+    <a href="#notifications"><i class="fa fa-bell"></i> Мэдэгдэл</a>
+    <a href="#feedback"><i class="fa fa-comment"></i> Сэтгэгдэл/Санал</a>
+    <a href="#profile"><i class="fa fa-building"></i> Миний профайл</a>
+    <a href="#charts"><i class="fa fa-chart-line"></i> Тайлан</a>
+    <a href="#map"><i class="fa fa-map"></i> Байршил</a>
+    <a href="#time"><i class="fa fa-clock"></i> Засвар цаг захиалах</a>
+    
+    <a href="INDEX.HTML" class="logout-link" onclick="logout()"><i class="fa fa-sign-out-alt"></i> Системээс гарах</a>
+</div>
+
+<div class="main">
+
+    <div class="card" id="newrequest">
+        <h3>📝 Захиалга өгөх хүсэлт</h3>
+        <input placeholder="Гүйцэтгэх ажлын нэр" style="width:100%;"><br>
+        <textarea placeholder="Ажлын дэлгэрэнгүй тайлбар" style="width:100%;height:80px"></textarea><br>
+        <div class="grid">
+            <select id="requestType"><option>Hardware</option><option>Software</option></select>
+            <select id="requestStatus"><option>Шинэ</option><option>Хуучин</option></select>
+            <select id="requestUrgency"><option>Яаралтай</option><option>Стандарт</option></select>
+            <select id="requestLocation"><option>Очих</option><option>Салбар дээр</option><option>Шуудан</option></select>
+        </div>
+        <input type="date" id="startDate"> – <input type="date" id="endDate"><br>
+        <button class="btn accept" onclick="addRequest()">Хүсэлт илгээх</button>
+    </div>
+
+    <div class="card" id="myrequests">
+        <h3>📋 Миний илгээсэн хүсэлтүүд</h3>
+        <table id="requestTable">
+            <tr><th>ID</th><th>Нэр</th><th>Төрөл</th><th>Төлөв</th><th>Яаралтай</th><th>Байршил</th><th>Үйлдэл</th></tr>
+        </table>
+    </div>
+
+    <div class="card" id="notifications">
+        <h3>🔔 Мэдэгдэл</h3>
+        <ul id="notificationsList"></ul>
+    </div>
+
+    <div class="card" id="feedback">
+        <h3>💬 Сэтгэгдэл, санал</h3>
+        <textarea placeholder="Админтай чат бичих, санал гомдол илгээх" style="width:100%;height:80px"></textarea><br>
+        <button class="btn accept">Илгээх</button>
+    </div>
+
+    <div class="card" id="profile">
+        <h3>🏢 Миний профайл</h3>
+        <table>
+            <tr><th>Байгууллагын нэр</th><td>Soume Computing</td></tr>
+            <tr><th>Имейл</th><td>info@soume.mn</td></tr>
+            <tr><th>Утас</th><td>99001234</td></tr>
+            <tr><th>Хаяг</th><td>Улаанбаатар</td></tr>
+            <tr><th>Регистр</th><td>12345678</td></tr>
+        </table>
+    </div>
+
+    <div class="card" id="charts">
+        <h3>📊 Хүсэлтүүдийн тайлан</h3>
+        <div class="grid">
+            <canvas id="typeChart"></canvas>
+            <canvas id="statusChart"></canvas>
+        </div>
+    </div>
+
+    <div class="card" id="map">
+        <h3>🗺 Байршил</h3>
+        <div id="mapid"></div>
+    </div>
+
+    <div class="card" id="time">
+        <h3>⏰ Засвар дуудлагын цаг захиалах</h3>
+        <textarea placeholder="Шалтгаан" style="width:100%;height:60px"></textarea><br>
+        <input type="date"> – <input type="time"><br>
+        <button class="btn accept">Цаг захиалах</button>
+    </div>
+
+</div>
+
+<script>
+// Хэрэглэгчийн нэр харуулах ба гарах функц
+window.onload = function() {
+    const userName = localStorage.getItem("loggedInUser") || "Байгууллага";
+    document.getElementById("userDisplayName").innerText = "Сайн байна уу, " + userName;
+};
+
+function logout() {
+    localStorage.removeItem("loggedInUser");
+}
+
+let requests = [];
+let requestId = 1;
+
+function addRequest(){
+    const nameInput = document.querySelector("#newrequest input");
+    const name = nameInput.value || "Тодорхойгүй ажил";
+    const type = document.getElementById("requestType").value;
+    const status = document.getElementById("requestStatus").value;
+    const urgency = document.getElementById("requestUrgency").value;
+    const location = document.getElementById("requestLocation").value;
+
+    const request = {id:requestId++, name, type, status, urgency, location};
+    requests.push(request);
+    updateTable();
+    updateCharts();
+    addNotification(`Шинэ хүсэлт нэмэгдлээ: ${name}`);
+    addMarker(request);
+    nameInput.value = ""; // Input цэвэрлэх
+}
+
+function updateTable(){
+    const table = document.getElementById("requestTable");
+    table.innerHTML = "<tr><th>ID</th><th>Нэр</th><th>Төрөл</th><th>Төлөв</th><th>Яаралтай</th><th>Байршил</th><th>Үйлдэл</th></tr>";
+    requests.forEach(r=>{
+        const row = table.insertRow();
+        row.innerHTML = `<td>${r.id}</td><td>${r.name}</td><td>${r.type}</td><td>${r.status}</td><td>${r.urgency}</td><td>${r.location}</td>
+        <td><button class="btn reject" onclick="removeRequest(${r.id})">Цуцлах</button></td>`;
+    });
+}
+
+function removeRequest(id){
+    requests = requests.filter(r=>r.id!==id);
+    updateTable();
+    updateCharts();
+    addNotification(`Хүсэлт ${id} цуцлагдлаа.`);
+}
+
+function addNotification(msg){
+    const ul = document.getElementById("notificationsList");
+    const li = document.createElement("li");
+    li.textContent = `[${new Date().toLocaleTimeString()}] ${msg}`;
+    ul.prepend(li);
+}
+
+// Charts (ID зассан)
+let typeChart = new Chart(document.getElementById("typeChart"),{
+    type:'pie',
+    data:{labels:['Hardware','Software'],datasets:[{data:[0,0],backgroundColor:['#2ecc71','#f1c40f']}]}
+});
+let statusChart = new Chart(document.getElementById("statusChart"),{
+    type:'bar',
+    data:{labels:['Шинэ','Хуучин'],datasets:[{label:'Хүсэлтүүд',data:[0,0],backgroundColor:'#00c6ff'}]}
+});
+
+function updateCharts(){
+    const typeData = [requests.filter(r=>r.type==='Hardware').length,
+                      requests.filter(r=>r.type==='Software').length];
+    const statusData = [requests.filter(r=>r.status==='Шинэ').length,
+                        requests.filter(r=>r.status==='Хуучин').length];
+    typeChart.data.datasets[0].data = typeData;
+    typeChart.update();
+    statusChart.data.datasets[0].data = statusData;
+    statusChart.update();
+}
+
+// Leaflet map
+let map = L.map('mapid').setView([47.9200, 106.9200], 12);
+L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png').addTo(map);
+
+function addMarker(request){
+    let coords = [47.9200 + Math.random()*0.02, 106.9200 + Math.random()*0.02];
+    L.marker(coords).addTo(map).bindPopup(`${request.name} (${request.location})`).openPopup();
+}
+</script>
+
+</body>
+</html>

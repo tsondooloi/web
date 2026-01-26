@@ -1,0 +1,265 @@
+<!DOCTYPE html>
+<html lang="mn">
+<head>
+<meta charset="UTF-8">
+<title>Админ панель | Soume Computing</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<style>
+*{margin:0;padding:0;box-sizing:border-box;font-family:"Segoe UI",sans-serif}
+
+body{
+    background:linear-gradient(135deg,#0f2027,#203a43,#2c5364);
+    min-height:100vh;
+    color:white;
+    display:flex;
+}
+
+/* ===== SIDEBAR ===== */
+.sidebar{
+    width:260px;
+    background:rgba(0,0,0,.6);
+    padding:25px;
+    display: flex;
+    flex-direction: column; /* Босоо байрлалтай болгов */
+    position: fixed; /* Дэлгэцэнд бэхлэв */
+    height: 100vh;
+}
+.sidebar h2{
+    text-align:center;
+    margin-bottom:10px;
+    color:#7de2fc;
+}
+/* Нэвтэрсэн хэрэглэгчийн нэр харуулах хэсэг */
+.admin-info {
+    text-align: center;
+    font-size: 13px;
+    margin-bottom: 20px;
+    opacity: 0.8;
+    color: #aefbff;
+}
+
+.sidebar a {
+    display:block;
+    padding:12px;
+    margin-bottom:10px;
+    color:white;
+    text-decoration:none;
+    border-radius:12px;
+    transition:.3s;
+}
+.sidebar a:hover{
+    background:#00c6ff;
+    color:black;
+}
+
+/* ГАРАХ ХОЛБООС - Sidebar-ын доор байрлуулах */
+.logout-link {
+    margin-top: auto; /* Хамгийн доор байрлуулна */
+    background: rgba(231, 76, 60, 0.2);
+    border: 1px solid rgba(231, 76, 60, 0.5);
+}
+.logout-link:hover {
+    background: #e74c3c !important;
+    color: white !important;
+}
+
+/* ===== MAIN ===== */
+.main{
+    flex:1;
+    padding:30px;
+    margin-left: 260px; /* Sidebar-ын зайг гаргав */
+    overflow-y:auto;
+    scroll-behavior: smooth; /* 2. Sidebar холбоос зөөлөн гүйх */
+}
+
+/* ===== CARDS ===== */
+.card{
+    background:rgba(255,255,255,.1);
+    padding:20px;
+    border-radius:20px;
+    margin-bottom:25px;
+    box-shadow:0 20px 60px rgba(0,0,0,.4);
+}
+
+/* ===== TABLE ===== */
+table{
+    width:100%;
+    border-collapse:collapse;
+}
+th,td{
+    padding:12px;
+    border-bottom:1px solid rgba(255,255,255,.2);
+    text-align:left;
+}
+th{color:#7de2fc}
+
+/* ===== BUTTON ===== */
+.btn{
+    padding:6px 12px;
+    border:none;
+    border-radius:10px;
+    cursor:pointer;
+}
+.accept{background:#2ecc71}
+.reject{background:#e74c3c;color:white}
+
+/* ===== GRID ===== */
+.grid{
+    display:grid;
+    grid-template-columns:repeat(auto-fit,minmax(320px,1fr));
+    gap:20px;
+}
+
+/* ===== CANVAS SIZE ===== */
+canvas{
+    max-width:300px;
+    max-height:200px;
+}
+</style>
+</head>
+
+<body>
+
+<div class="sidebar">
+    <h2>Админ</h2>
+    <div class="admin-info" id="adminDisplayName">Ачаалж байна...</div>
+
+    <a href="#requests"><i class="fa fa-inbox"></i> Хэрэглэгчийн хүсэлт</a>
+    <a href="#feedback"><i class="fa fa-star"></i> Сэтгэгдэл</a>
+    <a href="#inventory"><i class="fa fa-warehouse"></i> Сэлбэгийн агуулах</a>
+    <a href="#newrequest"><i class="fa fa-plus"></i> Хүсэлт бүртгэх</a>
+    <a href="#users"><i class="fa fa-users"></i> Хэрэглэгчид</a>
+    <a href="#jobs"><i class="fa fa-briefcase"></i> Ажлын мэдээлэл</a>
+    <a href="#reports"><i class="fa fa-chart-line"></i> Тайлан</a>
+    
+    <a href="INDEX.HTML" class="logout-link" onclick="logout()"><i class="fa fa-sign-out-alt"></i> Системээс гарах</a>
+</div>
+
+<div class="main">
+
+<div class="card" id="requests">
+    <h3>📥 Хэрэглэгчийн хүсэлтүүд</h3>
+    <table>
+        <tr><th>ID</th><th>Нэр</th><th>Төрөл</th><th>Төлөв</th><th>Үйлдэл</th></tr>
+        <tr>
+            <td>001</td><td>Бат</td><td>Hardware</td><td>Шинэ</td>
+            <td>
+                <button class="btn accept">Зөвшөөрөх</button>
+                <button class="btn reject">Татгалзах</button>
+            </td>
+        </tr>
+    </table>
+</div>
+
+<div class="card" id="feedback">
+    <h3>⭐ Хэрэглэгчийн сэтгэгдэл</h3>
+    <div class="grid">
+        <canvas id="feedbackChart"></canvas>
+        <canvas id="ratingChart"></canvas>
+    </div>
+</div>
+
+<div class="card" id="inventory">
+    <h3>🏭 Сэлбэгийн агуулах</h3>
+    <table>
+        <tr><th>Нэр</th><th>Тоо</th><th>Үйлдэл</th></tr>
+        <tr>
+            <td>RAM 8GB</td><td>12</td>
+            <td>
+                <button class="btn accept">+</button>
+                <button class="btn reject">-</button>
+            </td>
+        </tr>
+    </table>
+</div>
+
+<div class="card" id="newrequest">
+    <h3>📝 Хэрэглэгчийн хүсэлт бүртгэх</h3>
+    <input style="padding:8px; border-radius:5px; border:none; margin-bottom:10px;" placeholder="Хэрэглэгчийн ID"><br>
+    <select style="padding:8px; border-radius:5px; border:none; margin-bottom:10px;">
+        <option>Хувь хүн</option>
+        <option>Байгууллага</option>
+    </select><br>
+    <select style="padding:8px; border-radius:5px; border:none; margin-bottom:10px;">
+        <option>Hardware</option>
+        <option>Software</option>
+    </select><br>
+    <input type="date" style="padding:8px; border-radius:5px; border:none;"> – <input type="date" style="padding:8px; border-radius:5px; border:none;"><br><br>
+    <textarea placeholder="Ажлын дэлгэрэнгүй тайлбар" style="width:100%;height:80px; padding:10px; border-radius:5px;"></textarea>
+</div>
+
+<div class="card" id="users">
+    <h3>👥 Хэрэглэгчийн удирдлага</h3>
+    <table>
+        <tr><th>ID</th><th>Нэр</th><th>Төлөв</th><th>Үйлдэл</th></tr>
+        <tr>
+            <td>U01</td><td>Сараа</td><td>Хуучин</td>
+            <td><button class="btn reject">Устгах</button></td>
+        </tr>
+    </table>
+</div>
+
+<div class="card" id="jobs">
+    <h3>🧰 Ажлын мэдээлэл</h3>
+    Нийт ажил: <b>24</b>
+</div>
+
+<div class="card" id="reports">
+    <h3>📊 Давтамжтай хүсэлтийн тайлан</h3>
+    <canvas id="reportChart"></canvas>
+</div>
+
+</div>
+
+<script>
+// 3. INDEX.HTML-ээс нэвтэрсэн нэрийг localStorage-оос авч харуулах
+window.onload = function() {
+    const adminName = localStorage.getItem("loggedInUser") || "Админ хэрэглэгч";
+    document.getElementById("adminDisplayName").innerText = "Сайн байна уу, " + adminName;
+};
+
+// Системээс гарах үед нэрийг устгах функц
+function logout() {
+    localStorage.removeItem("loggedInUser");
+}
+
+// 1. JavaScript доторх ID алдааг засах (document.getElementById ашиглав)
+new Chart(document.getElementById('feedbackChart'), {
+    type:'line',
+    data:{
+        labels:['1 сар','2 сар','3 сар','4 сар'],
+        datasets:[{
+            label:'Сэтгэгдлийн өсөлт',
+            data:[10,25,18,40],
+            borderColor:'#7de2fc'
+        }]
+    }
+});
+
+new Chart(document.getElementById('ratingChart'), {
+    type:'bar',
+    data:{
+        labels:['⭐','⭐⭐','⭐⭐⭐','⭐⭐⭐⭐','⭐⭐⭐⭐⭐'],
+        datasets:[{
+            label:'Сэтгэл ханамж',
+            data:[2,4,10,18,30],
+            backgroundColor:'#00c6ff'
+        }]
+    }
+});
+
+new Chart(document.getElementById('reportChart'), {
+    type:'pie',
+    data:{
+        labels:['Их','Дунд','Цөөн'],
+        datasets:[{
+            data:[60,25,15],
+            backgroundColor:['#2ecc71','#f1c40f','#e74c3c']
+        }]
+    }
+});
+</script>
+
+</body>
+</html>

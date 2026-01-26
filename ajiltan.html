@@ -1,0 +1,300 @@
+<!DOCTYPE html>
+<html lang="mn">
+<head>
+<meta charset="UTF-8">
+<title>Ажилтан Панель | Soume Computing</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<link rel="stylesheet" href="https://unpkg.com/leaflet/dist/leaflet.css"/>
+<style>
+*{margin:0;padding:0;box-sizing:border-box;font-family:"Segoe UI",sans-serif}
+
+body{
+    background:linear-gradient(135deg,#0f2027,#203a43,#2c5364);
+    min-height:100vh;
+    color:white;
+    display:flex;
+}
+
+/* ===== SIDEBAR (Fixed) ===== */
+.sidebar{
+    width:260px;
+    background:rgba(0,0,0,.6);
+    padding:25px;
+    display: flex;
+    flex-direction: column;
+    position: fixed; /* Дэлгэцэнд бэхлэв */
+    height: 100vh;
+    z-index: 1000;
+}
+.sidebar h2{
+    text-align:center;
+    margin-bottom:10px;
+    color:#7de2fc;
+}
+
+.user-info {
+    text-align: center;
+    font-size: 13px;
+    margin-bottom: 20px;
+    opacity: 0.8;
+    color: #aefbff;
+}
+
+.sidebar a {
+    display:block;
+    padding:12px;
+    margin-bottom:10px;
+    color:white;
+    text-decoration:none;
+    border-radius:12px;
+    transition:.3s;
+}
+.sidebar a:hover{
+    background:#00c6ff;
+    color:black;
+}
+
+/* ГАРАХ ХОЛБООС */
+.logout-link {
+    margin-top: auto; /* Хамгийн доор байрлуулна */
+    background: rgba(231, 76, 60, 0.2);
+    border: 1px solid rgba(231, 76, 60, 0.5);
+}
+.logout-link:hover {
+    background: #e74c3c !important;
+    color: white !important;
+}
+
+/* ===== MAIN (Scrollable) ===== */
+.main{
+    flex:1;
+    padding:30px;
+    margin-left: 260px; /* Sidebar-ын зайг гаргав */
+    overflow-y:auto;
+    scroll-behavior: smooth;
+}
+
+/* ===== CARDS ===== */
+.card{
+    background:rgba(255,255,255,.1);
+    padding:20px;
+    border-radius:20px;
+    margin-bottom:25px;
+    box-shadow:0 20px 60px rgba(0,0,0,.4);
+}
+
+/* ===== TABLE ===== */
+table{
+    width:100%;
+    border-collapse:collapse;
+}
+th,td{
+    padding:12px;
+    border-bottom:1px solid rgba(255,255,255,.2);
+    text-align:left;
+}
+th{color:#7de2fc}
+
+/* ===== FORM ELEMENTS ===== */
+input, select, textarea {
+    padding:8px; 
+    border-radius:5px; 
+    border:none; 
+    margin-bottom:10px;
+    background: rgba(255,255,255,0.9);
+}
+
+/* ===== BUTTON ===== */
+.btn{
+    padding:6px 12px;
+    border:none;
+    border-radius:10px;
+    cursor:pointer;
+}
+.accept{background:#2ecc71}
+.reject{background:#e74c3c;color:white}
+
+/* ===== GRID ===== */
+.grid{
+    display:grid;
+    grid-template-columns:repeat(auto-fit,minmax(300px,1fr));
+    gap:20px;
+}
+
+/* ===== CANVAS SIZE ===== */
+canvas{
+    max-width:300px;
+    max-height:200px;
+}
+
+/* ===== MAP ===== */
+#mapid{
+    width:100%;
+    height:300px;
+    border-radius:20px;
+    margin-top:10px;
+}
+</style>
+</head>
+<body>
+
+<div class="sidebar">
+    <h2>Ажилтан</h2>
+    <div class="user-info" id="userDisplayName">Ачаалж байна...</div>
+
+    <a href="#requests"><i class="fa fa-inbox"></i> Хүсэлтүүд</a>
+    <a href="#feedback"><i class="fa fa-star"></i> Сэтгэгдэл</a>
+    <a href="#inventory"><i class="fa fa-warehouse"></i> Сэлбэгийн агуулах</a>
+    <a href="#newrequest"><i class="fa fa-plus"></i> Хүсэлт бүртгэх</a>
+    <a href="#users"><i class="fa fa-users"></i> Хэрэглэгчид</a>
+    <a href="#jobs"><i class="fa fa-briefcase"></i> Ажлын мэдээлэл</a>
+    <a href="#reports"><i class="fa fa-chart-line"></i> Тайлан</a>
+    <a href="#map"><i class="fa fa-map"></i> Байршил</a>
+    <a href="#time"><i class="fa fa-clock"></i> Цагийн захиалга</a>
+    
+    <a href="INDEX.HTML" class="logout-link" onclick="logout()"><i class="fa fa-sign-out-alt"></i> Системээс гарах</a>
+</div>
+
+<div class="main">
+
+<div class="card" id="requests">
+    <h3>📥 Хэрэглэгчийн хүсэлтүүд</h3>
+    <table>
+        <tr><th>ID</th><th>Нэр</th><th>Төрөл</th><th>Төлөв</th><th>Үйлдэл</th></tr>
+        <tr>
+            <td>001</td><td>Бат</td><td>Hardware</td><td>Шинэ</td>
+            <td>
+                <button class="btn accept">Зөвшөөрөх</button>
+                <button class="btn reject">Цуцлах</button>
+                <button class="btn">Үнийн санал</button>
+            </td>
+        </tr>
+    </table>
+</div>
+
+<div class="card" id="feedback">
+    <h3>⭐ Хэрэглэгчийн сэтгэгдэл</h3>
+    <div class="grid">
+        <canvas id="feedbackChart"></canvas>
+        <canvas id="ratingChart"></canvas>
+    </div>
+</div>
+
+<div class="card" id="inventory">
+    <h3>🏭 Сэлбэгийн агуулах</h3>
+    <table>
+        <tr><th>Нэр</th><th>Тоо</th></tr>
+        <tr><td>RAM 8GB</td><td>12</td></tr>
+        <tr><td>HDD 1TB</td><td>8</td></tr>
+        <tr><td>SSD 512GB</td><td>15</td></tr>
+    </table>
+</div>
+
+<div class="card" id="newrequest">
+    <h3>📝 Хэрэглэгчийн хүсэлт бүртгэх</h3>
+    <input placeholder="Хэрэглэгчийн ID"><br>
+    <select>
+        <option>Хувь хүн</option>
+        <option>Байгууллага</option>
+    </select><br>
+    <select>
+        <option>Hardware</option>
+        <option>Software</option>
+    </select><br>
+    <input type="date"> – <input type="date"><br>
+    <textarea placeholder="Ажлын дэлгэрэнгүй тайлбар" style="width:100%;height:80px"></textarea><br>
+    <button class="btn accept">Хүсэлт илгээх</button>
+</div>
+
+<div class="card" id="users">
+    <h3>👥 Хэрэглэгчид</h3>
+    <table>
+        <tr><th>ID</th><th>Нэр</th><th>Төлөв</th></tr>
+        <tr><td>U01</td><td>Сараа</td><td>Хуучин</td></tr>
+        <tr><td>U02</td><td>Бат</td><td>Шинэ</td></tr>
+    </table>
+</div>
+
+<div class="card" id="jobs">
+    <h3>🧰 Ажлын мэдээлэл</h3>
+    <table>
+        <tr><th>Байршил</th><th>Цаг</th><th>Хэрэглэгч</th></tr>
+        <tr><td>Салбар 1</td><td>14:00</td><td>Болд</td></tr>
+    </table>
+    <p style="margin-top:10px">Нийт ажил: <b>24</b></p>
+</div>
+
+<div class="card" id="reports">
+    <h3>📊 Тайлан</h3>
+    <canvas id="reportChart"></canvas>
+</div>
+
+<div class="card" id="map">
+    <h3>🗺 Байршил</h3>
+    <div id="mapid"></div>
+</div>
+
+<div class="card" id="time">
+    <h3>⏰ Цагийн захиалга</h3>
+    <table>
+        <tr><th>Огноо</th><th>Цаг</th><th>Хэрэглэгч</th></tr>
+        <tr><td>2026-01-20</td><td>14:00</td><td>Болд</td></tr>
+        <tr><td>2026-01-21</td><td>10:00</td><td>Сараа</td></tr>
+    </table>
+</div>
+
+</div>
+
+<script src="https://unpkg.com/leaflet/dist/leaflet.js"></script>
+<script>
+// Хэрэглэгчийн нэр харуулах ба гарах функц
+window.onload = function() {
+    const userName = localStorage.getItem("loggedInUser") || "Ажилтан";
+    document.getElementById("userDisplayName").innerText = "Сайн байна уу, " + userName;
+};
+
+function logout() {
+    localStorage.removeItem("loggedInUser");
+}
+
+// Charts (ID-г зөв зааж өгөв)
+new Chart(document.getElementById('feedbackChart'), {
+    type:'line',
+    data:{
+        labels:['1 сар','2 сар','3 сар','4 сар'],
+        datasets:[{label:'Сэтгэгдлийн өсөлт', data:[10,25,18,40], borderColor:'#7de2fc'}]
+    }
+});
+
+new Chart(document.getElementById('ratingChart'), {
+    type:'bar',
+    data:{
+        labels:['⭐','⭐⭐','⭐⭐⭐','⭐⭐⭐⭐','⭐⭐⭐⭐⭐'],
+        datasets:[{label:'Сэтгэл ханамж', data:[2,4,10,18,30], backgroundColor:'#00c6ff'}]
+    }
+});
+
+new Chart(document.getElementById('reportChart'), {
+    type:'pie',
+    data:{
+        labels:['Их','Дунд','Цөөн'],
+        datasets:[{data:[60,25,15], backgroundColor:['#2ecc71','#f1c40f','#e74c3c']}]
+    }
+});
+
+// Leaflet Map
+var map = L.map('mapid').setView([47.9200, 106.9200], 12);
+L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png').addTo(map);
+
+var locations = [
+    {name:"Салбар 1", coords:[47.9210,106.9250]},
+    {name:"Үндсэн төв", coords:[47.9180,106.9300]}
+];
+locations.forEach(function(loc){
+    L.marker(loc.coords).addTo(map).bindPopup(loc.name);
+});
+</script>
+
+</body>
+</html>

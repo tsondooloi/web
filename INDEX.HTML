@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html lang="mn">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Soume Computing | Компьютер засвар</title>
+
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+
+<style>
+*{margin:0;padding:0;box-sizing:border-box;font-family:"Segoe UI",Tahoma;}
+body{
+    min-height:100vh;
+    background:linear-gradient(-45deg,#0f2027,#203a43,#2c5364,#1cb5e0);
+    background-size:400% 400%;
+    animation:waterFlow 12s ease infinite;
+    color:#fff;
+    display:flex;
+    flex-direction:column;
+}
+@keyframes waterFlow{
+    0%{background-position:0% 50%}
+    50%{background-position:100% 50%}
+    100%{background-position:0% 50%}
+}
+header{
+    display:flex;
+    justify-content:space-between;
+    align-items:center;
+    padding:18px 60px;
+    background:rgba(0,0,0,.2);
+    backdrop-filter:blur(10px);
+}
+.logo{font-size:24px;font-weight:700;color:#aefbff;}
+nav a{margin-left:25px;color:#fff;text-decoration:none;opacity:.8}
+nav a:hover{opacity:1;color:#aefbff}
+.main{flex:1;display:flex;justify-content:center;align-items:center}
+.login-card{
+    width:100%;
+    max-width:420px;
+    padding:40px;
+    border-radius:25px;
+    background:rgba(255,255,255,.15);
+    backdrop-filter:blur(20px);
+    border:1px solid rgba(255,255,255,.2);
+    box-shadow:0 25px 50px rgba(0,0,0,.4);
+    text-align:center;
+}
+h2{margin-bottom:5px;font-size:28px}
+.subtitle{margin-bottom:30px;font-size:14px;opacity:.7}
+.role-select,.input{
+    width:100%;
+    padding:15px;
+    margin-bottom:15px;
+    border-radius:12px;
+    border:2px solid rgba(255,255,255,.1);
+    background:#fff;
+    font-size:16px;
+}
+button{
+    width:100%;
+    padding:15px;
+    border:none;
+    border-radius:12px;
+    background:linear-gradient(135deg,#00c6ff,#0072ff);
+    color:#fff;
+    font-weight:bold;
+    cursor:pointer;
+}
+.test-btn{
+    margin-top:10px;
+    background:transparent;
+    border:1px dashed #aefbff;
+    color:#aefbff;
+    padding:10px;
+    border-radius:12px;
+    cursor:pointer;
+}
+.test-box{
+    display:none;
+    margin-top:15px;
+    padding:15px;
+    border-radius:15px;
+    background:rgba(0,0,0,.35);
+    font-size:13px;
+    text-align:left;
+}
+footer{
+    background:rgba(0,0,0,.5);
+    text-align:center;
+    padding:20px;
+    font-size:14px;
+}
+</style>
+</head>
+
+<body>
+
+<header>
+    <div class="logo">Dern-Support</div>
+    <nav>
+        <a href="tuslamj.html">Тусламж</a>
+        <a href="zowolgoo.html">Зөвлөгөө</a>
+    </nav>
+</header>
+
+<div class="main">
+<div class="login-card">
+    <h2>Нэвтрэх</h2>
+    <p class="subtitle">Компьютер засварын систем</p>
+
+    <select id="role" class="role-select">
+        <option value="">-- Role сонгох --</option>
+        <option value="huwhvn.html">Хувь хүн</option>
+        <option value="baiguulga.html">Байгууллага</option>
+        <option value="ajiltan.html">Ажилтан</option>
+        <option value="admin.html">Админ</option>
+    </select>
+
+    <input type="email" id="email" class="input" placeholder="Имэйл хаяг">
+    <input type="password" id="password" class="input" placeholder="Нууц үг">
+
+    <button onclick="login()">Нэвтрэх</button>
+
+    <!-- TEST BUTTON -->
+    <button class="test-btn" onclick="toggleTest()">🧪 Test нэвтрэх мэдээлэл</button>
+
+    <!-- TEST USERS -->
+    <div id="testBox" class="test-box">
+        <b>Админ</b><br>
+        📧 admin@soume.mn<br>
+        🔑 Admin@123<br><br>
+
+        <b>Байгууллага</b><br>
+        📧 company@soume.mn<br>
+        🔑 Company@123<br><br>
+
+        <b>Ажилтан</b><br>
+        📧 staff@soume.mn<br>
+        🔑 Staff@123<br><br>
+
+        <b>Хувь хүн</b><br>
+        📧 user@gmail.com<br>
+        🔑 User@123
+    </div>
+
+</div>
+</div>
+
+<footer>
+📞 9900-0000 | 📧 info@soume.mn | 📍 Улаанбаатар<br>
+© Soume Computing 2026
+</footer>
+
+<script>
+function toggleTest(){
+    const box = document.getElementById("testBox");
+    box.style.display = box.style.display === "block" ? "none" : "block";
+}
+
+function login(){
+    const rolePage = document.getElementById("role").value;
+    const email = document.getElementById("email").value.trim();
+    const password = document.getElementById("password").value.trim();
+
+    if(!rolePage || !email || !password){
+        alert("Бүх талбарыг бөглөнө үү!");
+        return;
+    }
+
+    const users = {
+        "admin.html": { email:"admin@soume.mn", pass:"Admin@123" },
+        "baiguulga.html": { email:"company@soume.mn", pass:"Company@123" },
+        "ajiltan.html": { email:"staff@soume.mn", pass:"Staff@123" },
+        "huwhvn.html": { email:"user@gmail.com", pass:"User@123" }
+    };
+
+    const user = users[rolePage];
+
+    if(email === user.email && password === user.pass){
+        window.location.href = rolePage;
+    } else {
+        alert("Имэйл эсвэл нууц үг буруу байна!");
+    }
+}
+</script>
+
+</body>
+</html>
